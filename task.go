@@ -13,10 +13,10 @@ type TaskFunc func(cxt context.Context, param *RunReq) string
 type Task struct {
 	Id        int64
 	Name      string
-	Ext       context.Context
+	Ext       context.Context // 上下文
 	Param     *RunReq
-	fn        TaskFunc
-	Cancel    context.CancelFunc // ????
+	fn        TaskFunc           // 业务函数
+	Cancel    context.CancelFunc // 取消任务（Context）
 	StartTime int64
 	EndTime   int64
 	// 日志
@@ -26,17 +26,17 @@ type Task struct {
 // Run 运行任务
 func (t *Task) Run(callback func(code int64, msg string)) {
 
-	defer func(cancel func()) {
+	defer func(cancel func()) { // 异常处理
 
 		if err := recover(); err != nil {
 
 			t.log.Info(t.Info()+" panic: %v", err)
 
-			debug.PrintStack() //堆栈跟踪
+			debug.PrintStack() // 堆栈跟踪
 
-			callback(FailureCode, fmt.Sprintf("task panic:%v", err))
+			callback(FailureCode, fmt.Sprintf("task panic:%v", err)) // 异常回调
 
-			cancel()
+			cancel() // 结束业务函数
 
 		}
 
@@ -44,7 +44,7 @@ func (t *Task) Run(callback func(code int64, msg string)) {
 
 	msg := t.fn(t.Ext, t.Param)
 
-	callback(SuccessCode, msg)
+	callback(SuccessCode, msg) // 正常回调
 
 	return
 

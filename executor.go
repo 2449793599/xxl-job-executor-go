@@ -41,8 +41,8 @@ type Executor interface {
 	Stop()
 }
 
-// NewExecutor 创建执行器
-func NewExecutor(opts ...Option) Executor {
+// NewExecutor
+func NewExecutor(opts ...Option) Executor { // 步骤1：创建执行器
 	return newExecutor(opts...)
 }
 
@@ -60,21 +60,21 @@ func newExecutor(opts ...Option) *executor {
 
 // *********************************************************************************************************************
 type executor struct {
-	opts    Options
-	address string
-	regList *taskList // 注册任务列表
-	runList *taskList // 正在执行任务列表
-	mu      sync.RWMutex
-	log     Logger
+	opts    Options      //
+	address string       //
+	regList *taskList    // 注册任务列表
+	runList *taskList    // 正在执行任务列表
+	mu      sync.RWMutex //
+	log     Logger       // 同选项中的日志
 
 	logHandler  LogHandler   // 日志查询handler
 	middlewares []Middleware // 中间件
 }
 
-func (e *executor) Init(opts ...Option) {
+func (e *executor) Init(opts ...Option) { // 步骤2：初始化
 
 	for _, o := range opts {
-		o(&e.opts)
+		o(&e.opts) // 效果等同于在创建执行器时传递参数
 	}
 
 	e.log = e.opts.l
@@ -139,12 +139,12 @@ func (e *executor) Stop() {
 	e.registryRemove()
 }
 
-// RegTask 注册任务
+// RegTask 注册任务 -- 业务函数
 func (e *executor) RegTask(pattern string, task TaskFunc) {
 
 	var t = &Task{}
 
-	t.fn = e.chain(task)
+	t.fn = e.chain(task) // 串上中间件
 
 	e.regList.Set(pattern, t)
 
@@ -152,6 +152,7 @@ func (e *executor) RegTask(pattern string, task TaskFunc) {
 
 }
 
+// *********************************************************************************************************************
 // 运行一个任务
 func (e *executor) runTask(writer http.ResponseWriter, request *http.Request) {
 
@@ -201,7 +202,7 @@ func (e *executor) runTask(writer http.ResponseWriter, request *http.Request) {
 
 			}
 
-		} else { // 单机串行,丢弃后续调度 都进行阻塞
+		} else { // 单机串行：丢弃后续调度 都进行阻塞
 
 			_, _ = writer.Write(returnCall(param, FailureCode, "There are tasks running"))
 
@@ -264,7 +265,7 @@ func (e *executor) killTask(writer http.ResponseWriter, request *http.Request) {
 
 	task := e.runList.Get(Int64ToStr(param.JobID))
 
-	task.Cancel()
+	task.Cancel() // 取消任务
 
 	e.runList.Del(Int64ToStr(param.JobID))
 
@@ -366,11 +367,11 @@ func (e *executor) idleBeat(writer http.ResponseWriter, request *http.Request) {
 
 }
 
+// *********************************************************************************************************************
 // 注册执行器到调度中心
 func (e *executor) registry() {
 
 	t := time.NewTimer(time.Second * 0) // 初始立即执行
-
 	defer t.Stop()
 
 	req := &Registry{
@@ -475,7 +476,8 @@ func (e *executor) registryRemove() {
 
 }
 
-// 回调任务列表
+// *********************************************************************************************************************
+// 回调任务列表 -- 任务执行完成后通知调度器
 func (e *executor) callback(task *Task, code int64, msg string) {
 
 	e.runList.Del(Int64ToStr(task.Id))
@@ -506,6 +508,7 @@ func (e *executor) callback(task *Task, code int64, msg string) {
 
 }
 
+// *********************************************************************************************************************
 // post
 func (e *executor) post(action, body string) (resp *http.Response, err error) {
 
@@ -526,6 +529,7 @@ func (e *executor) post(action, body string) (resp *http.Response, err error) {
 
 }
 
+// *********************************************************************************************************************
 // RunTask 运行任务
 func (e *executor) RunTask(writer http.ResponseWriter, request *http.Request) {
 	e.runTask(writer, request)
@@ -550,3 +554,5 @@ func (e *executor) Beat(writer http.ResponseWriter, request *http.Request) {
 func (e *executor) IdleBeat(writer http.ResponseWriter, request *http.Request) {
 	e.idleBeat(writer, request)
 }
+
+// *********************************************************************************************************************

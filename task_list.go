@@ -5,9 +5,10 @@ import "sync"
 // 任务列表 [JobID]执行函数，并行执行时[+LogID]
 type taskList struct {
 	mu   sync.RWMutex
-	data map[string]*Task
+	data map[string]*Task // 不同的任务只有一个？
 }
 
+// *********************************************************************************************************************
 // Set 设置数据
 func (t *taskList) Set(key string, val *Task) {
 
@@ -42,7 +43,6 @@ func (t *taskList) Del(key string) {
 
 	t.mu.Lock()
 	delete(t.data, key)
-
 	t.mu.Unlock()
 
 }
@@ -65,3 +65,5 @@ func (t *taskList) Exists(key string) bool {
 	return ok
 
 }
+
+// *********************************************************************************************************************
